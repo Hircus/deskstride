@@ -150,4 +150,10 @@
     <string name="settings_hc" translatable="false">Health Connect</string>
     <string name="settings_hc_ok">Permissions granted · tap to open</string>
     <string name="settings_hc_missing">Tap to grant permissions</string>
+    <string name="settings_notif_section">Notifications</string>
+    <string name="settings_notif">Status notification</string>
+    <string name="notif_mode_connected">While connected to the treadmill</string>
+    <string name="notif_mode_walking">Only during a walk</string>
+    <string name="notif_mode_never">Never (the connection may drop with the screen off)</string>
+    <string name="notif_system">System settings</string>
 </resources>

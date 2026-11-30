@@ -2,8 +2,11 @@ package io.github.deskstride
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Bundle
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import io.github.deskstride.widget.LiveState
@@ -46,6 +49,13 @@ object Walk {
     /** Steps to Health Connect. Readable without [init]: the report may send from a freshly started process. */
     fun sendSteps(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("hc_steps", true)
     fun setSendSteps(v: Boolean) = prefs.edit().putBoolean("hc_steps", v).apply()
+    /** When the status notification (foreground service) is shown: [NOTIF_CONNECTED], [NOTIF_WALKING], [NOTIF_NEVER]. */
+    var notifMode: Int
+        get() = prefs.getInt("notif_mode", NOTIF_CONNECTED)
+        set(v) { prefs.edit().putInt("notif_mode", v).apply(); syncService() }
+    const val NOTIF_CONNECTED = 0
+    const val NOTIF_WALKING = 1
+    const val NOTIF_NEVER = 2
     fun saveDevice(address: String?, name: String?) =
         prefs.edit().putString("device_address", address).putString("device_name", name).apply()
 
@@ -82,6 +92,35 @@ object Walk {
             scope.launch { health.send(store, s); listener?.onHistoryChanged() }
         }
         publishToday()
+        (app as Application).registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityStarted(a: Activity) { visible++ }
+            override fun onActivityStopped(a: Activity) { visible-- }
+            override fun onActivityCreated(a: Activity, b: Bundle?) {}
+            override fun onActivityResumed(a: Activity) {}
+            override fun onActivityPaused(a: Activity) {}
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
+            override fun onActivityDestroyed(a: Activity) {}
+        })
+    }
+
+    /** started activities: 0 = app in the background or closed */
+    private var visible = 0
+
+    /** App swiped from recents with no walk in progress: nothing to keep alive. */
+    fun onAppClosed() { if (!tracker.running && ble.active) disconnect() }
+
+    private var serviceOn = false
+
+    /** Foreground service (and its notification) only when [notifMode] calls for it. */
+    private fun syncService() {
+        val want = when (notifMode) {
+            NOTIF_CONNECTED -> bleState == BleState.CONNECTED || tracker.running
+            NOTIF_WALKING -> tracker.running
+            else -> false
+        }
+        if (want == serviceOn) return
+        serviceOn = want
+        if (want) WalkService.start(app) else WalkService.stop(app)
     }
 
     val hasBlePermissions get() = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
@@ -91,13 +130,11 @@ object Walk {
         if (ble.active) return
         if (!hasBlePermissions) { listener?.requestBlePermissions(); return }
         ble.start(deviceAddress)
-        if (ble.active) WalkService.start(app) // not started if Bluetooth is off
     }
 
     fun disconnect() {
         ble.stop()
         onDisconnected()
-        WalkService.stop(app)
     }
 
     fun showError(text: String) = onStatus(BleState.ERROR, text)
@@ -123,6 +160,7 @@ object Walk {
                 tracker.snapshot()?.takeIf { it.distanceM > 0 }?.let(store::saveCurrent)
             }
             publishLive(force = !wasRunning)
+            if (!wasRunning) syncService()
         } else store.clearCurrent()
         listener?.onPacket(p, tracker.running && !wasRunning)
         publishWear()
@@ -136,6 +174,7 @@ object Walk {
             if (!connected) LiveState.clear()
             Widgets.updateLive(app)
         }
+        syncService()
         WalkService.refresh(app)
         update()
     }
@@ -145,6 +184,9 @@ object Walk {
         store.clearCurrent()
         lastPacket = null; desiredKmh = null
         update()
+        // link lost with the app in the background: no endless "Reconnecting" with the app closed
+        if (visible == 0 && ble.active) disconnect()
+        syncService()
     }
 
     private fun onSessionFinished(s: Session) {
@@ -153,6 +195,7 @@ object Walk {
         LiveState.clear()
         Widgets.updateAll(app)
         publishToday()
+        syncService()
         listener?.onHistoryChanged()
         if (listener?.onSessionFinished(s) != true) {
             scope.launch { health.send(store, s); listener?.onHistoryChanged() }
