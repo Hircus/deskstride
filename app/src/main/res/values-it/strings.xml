@@ -131,5 +131,20 @@
     <string name="notif_channel">Allenamento in corso</string>
     <string name="notif_in_progress">In corso</string>
     <string name="notif_tap_to_open">Tocca per aprire DeskStride</string>
-    <string name="nav_open">Apri menu</string>
+
+    <!-- attività e impostazioni -->
+    <string name="settings_title">Impostazioni</string>
+    <string name="period_today">Oggi</string>
+    <string name="period_week">Settimana</string>
+    <string name="period_month">Mese</string>
+    <string name="period_year">Anno</string>
+    <string name="today_empty">Nessuna camminata oggi.</string>
+    <string name="archive_title">Archivio</string>
+    <string name="day_empty">Nessuna camminata in questo giorno.</string>
+    <string name="prev_month">Mese precedente</string>
+    <string name="next_month">Mese successivo</string>
+    <string name="settings_profile_sub">%1$d cm · %2$d kg</string>
+    <string name="settings_device_any">Qualsiasi PitPat nelle vicinanze</string>
+    <string name="settings_hc_ok">Permessi concessi · tocca per aprire</string>
+    <string name="settings_hc_missing">Tocca per concedere i permessi</string>
 </resources>

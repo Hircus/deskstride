@@ -1,23 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- No ScrollView: the hero card takes the leftover height (the chart grows or shrinks)
+     so everything fits on one screen, also during a walk. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/drawer"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-<ScrollView
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
-    android:fillViewport="true">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="24dp">
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="20dp">
 
         <!-- Header -->
         <LinearLayout
@@ -26,70 +18,81 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <ImageButton
-                android:id="@+id/btnMenu"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_pill"
-                android:contentDescription="@string/nav_open"
-                android:padding="10dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_menu"
-                android:tint="@color/text" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:fontFamily="sans-serif-medium"
-                android:text="@string/app_name"
-                android:textColor="@color/text"
-                android:textSize="22sp" />
-
             <LinearLayout
                 android:id="@+id/statusPill"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_pill"
+                android:layout_weight="1"
                 android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="6dp">
+                android:orientation="horizontal">
 
-                <View
-                    android:id="@+id/statusDot"
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:background="@drawable/dot" />
-
-                <TextView
-                    android:id="@+id/status"
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:maxWidth="180dp"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:text="@string/status_disconnected"
-                    android:textColor="@color/text"
-                    android:textSize="13sp" />
+                    android:background="@drawable/bg_pill"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp">
+
+                    <View
+                        android:id="@+id/statusDot"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/dot" />
+
+                    <TextView
+                        android:id="@+id/status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:text="@string/status_disconnected"
+                        android:textColor="@color/text"
+                        android:textSize="13sp" />
+                </LinearLayout>
             </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnActivities"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/bg_pill"
+                android:contentDescription="@string/history_title"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_history"
+                android:tint="@color/text" />
+
+            <ImageButton
+                android:id="@+id/btnSettings"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_pill"
+                android:contentDescription="@string/settings_title"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_settings"
+                android:tint="@color/text" />
         </LinearLayout>
 
         <!-- Hero: speed -->
         <com.google.android.material.card.MaterialCardView
             style="@style/StatCard"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="16dp"
             app:cardCornerRadius="28dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:paddingTop="22dp">
+                android:paddingTop="18dp">
 
                 <TextView
                     android:id="@+id/phase"
@@ -165,7 +168,9 @@
                 <io.github.deskstride.SpeedChart
                     android:id="@+id/chart"
                     android:layout_width="match_parent"
-                    android:layout_height="72dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:minHeight="0dp"
                     android:layout_marginTop="12dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -246,67 +251,61 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:minHeight="20dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnStart"
+        <!-- Belt controls: side by side so a walk (pause + stop) takes a single row -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:layout_marginBottom="8dp"
-            android:text="@string/btn_start_belt"
-            android:textSize="16sp"
-            android:visibility="gone"
-            app:cornerRadius="30dp" />
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="-4dp"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPause"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:layout_marginBottom="8dp"
-            android:text="@string/btn_pause"
-            android:textColor="@color/text"
-            android:textSize="16sp"
-            android:visibility="gone"
-            app:cornerRadius="30dp"
-            app:strokeColor="@color/card_stroke" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStart"
+                android:layout_width="0dp"
+                android:layout_height="60dp"
+                android:layout_marginHorizontal="4dp"
+                android:layout_weight="1"
+                android:text="@string/btn_start_belt"
+                android:textSize="16sp"
+                android:visibility="gone"
+                app:cornerRadius="30dp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFinish"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:layout_marginBottom="8dp"
-            android:backgroundTint="@color/error_bg"
-            android:text="@string/btn_stop_finish"
-            android:textColor="@color/error"
-            android:textSize="16sp"
-            android:visibility="gone"
-            app:cornerRadius="30dp"
-            app:strokeColor="@color/error"
-            app:strokeWidth="1dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPause"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="60dp"
+                android:layout_marginHorizontal="4dp"
+                android:layout_weight="1"
+                android:text="@string/btn_pause"
+                android:textColor="@color/text"
+                android:textSize="16sp"
+                android:visibility="gone"
+                app:cornerRadius="30dp"
+                app:strokeColor="@color/card_stroke" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFinish"
+                android:layout_width="0dp"
+                android:layout_height="60dp"
+                android:layout_marginHorizontal="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/error_bg"
+                android:text="@string/btn_stop_finish"
+                android:textColor="@color/error"
+                android:textSize="16sp"
+                android:visibility="gone"
+                app:cornerRadius="30dp"
+                app:strokeColor="@color/error"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnConnect"
             android:layout_width="match_parent"
             android:layout_height="60dp"
+            android:layout_marginTop="4dp"
             android:text="@string/btn_connect"
             android:textSize="16sp"
             app:cornerRadius="30dp" />
-    </LinearLayout>
-</ScrollView>
-
-    <com.google.android.material.navigation.NavigationView
-        android:id="@+id/nav"
-        android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:layout_gravity="start"
-        android:background="@color/card"
-        app:headerLayout="@layout/nav_header"
-        app:itemIconTint="@color/text"
-        app:itemTextColor="@color/text"
-        app:menu="@menu/drawer" />
-</androidx.drawerlayout.widget.DrawerLayout>
+</LinearLayout>

@@ -61,6 +61,7 @@
             android:foregroundServiceType="connectedDevice" />
 
         <activity android:name=".HistoryActivity" android:exported="false" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".ReportActivity" android:exported="false" />
 
         <!-- Android 14+: "permission usage" screen -->

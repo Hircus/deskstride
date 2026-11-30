@@ -133,5 +133,21 @@
     <string name="notif_channel">Workout in progress</string>
     <string name="notif_in_progress">In progress</string>
     <string name="notif_tap_to_open">Tap to open DeskStride</string>
-    <string name="nav_open">Open menu</string>
+
+    <!-- activities and settings -->
+    <string name="settings_title">Settings</string>
+    <string name="period_today">Today</string>
+    <string name="period_week">Week</string>
+    <string name="period_month">Month</string>
+    <string name="period_year">Year</string>
+    <string name="today_empty">No walks today yet.</string>
+    <string name="archive_title">Archive</string>
+    <string name="day_empty">No walks on this day.</string>
+    <string name="prev_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="settings_profile_sub">%1$d cm · %2$d kg</string>
+    <string name="settings_device_any">Any PitPat nearby</string>
+    <string name="settings_hc" translatable="false">Health Connect</string>
+    <string name="settings_hc_ok">Permissions granted · tap to open</string>
+    <string name="settings_hc_missing">Tap to grant permissions</string>
 </resources>
