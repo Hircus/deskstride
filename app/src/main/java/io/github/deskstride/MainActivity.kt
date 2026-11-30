@@ -16,27 +16,19 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.ColorRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.core.view.GravityCompat
-import androidx.drawerlayout.widget.DrawerLayout
-import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.navigation.NavigationView
-import kotlinx.coroutines.launch
 
 /** UI only: connection, session and commands live in [Walk], which outlives the Activity. */
 class MainActivity : AppCompatActivity(), Walk.Listener {
 
     private val main = Handler(Looper.getMainLooper())
     private val tracker get() = Walk.tracker
-    private val health by lazy { HealthWriter(this) }
 
     private lateinit var status: TextView
     private lateinit var statusDot: View
@@ -56,8 +48,6 @@ class MainActivity : AppCompatActivity(), Walk.Listener {
     private lateinit var btnPlus: MaterialButton
     private lateinit var btnConnect: MaterialButton
     private lateinit var btnPause: MaterialButton
-    private lateinit var drawer: DrawerLayout
-    private lateinit var nav: NavigationView
 
     private val bluetoothPerms = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
     /** on connect we also ask for notifications (the service's one); if denied we carry on anyway */
@@ -66,12 +56,6 @@ class MainActivity : AppCompatActivity(), Walk.Listener {
 
     private val blePerms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (Walk.hasBlePermissions) Walk.connect() else Walk.showError(getString(R.string.error_bt_denied))
-    }
-    private val scanPerms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (Walk.hasBlePermissions) showScanner() else Walk.showError(getString(R.string.error_bt_denied))
-    }
-    private val hcPerms = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) {
-        refreshHealthButton()
     }
 
     private val ticker = object : Runnable {
@@ -105,31 +89,10 @@ class MainActivity : AppCompatActivity(), Walk.Listener {
         btnPlus = findViewById(R.id.btnPlus)
         btnConnect = findViewById(R.id.btnConnect)
         btnPause = findViewById(R.id.btnPause)
-        drawer = findViewById(R.id.drawer)
-        nav = findViewById(R.id.nav)
         btnPause.onTap { Walk.pause() }
 
-        findViewById<View>(R.id.btnMenu).onTap { drawer.openDrawer(GravityCompat.START) }
-        // back closes the drawer instead of leaving the app
-        val closeDrawer = onBackPressedDispatcher.addCallback(this, false) { drawer.closeDrawers() }
-        drawer.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
-            override fun onDrawerOpened(v: View) { closeDrawer.isEnabled = true }
-            override fun onDrawerClosed(v: View) { closeDrawer.isEnabled = false }
-        })
-        nav.setNavigationItemSelectedListener { item ->
-            drawer.closeDrawers()
-            when (item.itemId) {
-                R.id.navProfile -> askProfile()
-                R.id.navScan -> scanPerms.launch(bluetoothPerms)
-                R.id.navHistory -> startActivity(Intent(this, HistoryActivity::class.java))
-                R.id.navHealth -> when {
-                    !HealthWriter.available(this) -> Walk.showError(getString(R.string.error_hc_missing))
-                    hcGranted -> HealthWriter.openAppPage(this)
-                    else -> hcPerms.launch(HealthWriter.PERMISSIONS)
-                }
-            }
-            false // actions, not destinations: no item stays highlighted
-        }
+        findViewById<View>(R.id.btnActivities).onTap { startActivity(Intent(this, HistoryActivity::class.java)) }
+        findViewById<View>(R.id.btnSettings).onTap { startActivity(Intent(this, SettingsActivity::class.java)) }
         btnFinish.onTap { Walk.stopAndFinish() }
         btnStart.onTap { confirmStart() }
         btnMinus.setRepeatListener({ Walk.stepSpeed(-0.1) }, Walk::commitSpeed)
@@ -161,11 +124,8 @@ class MainActivity : AppCompatActivity(), Walk.Listener {
 
     companion object { const val EXTRA_AUTOCONNECT = "autoconnect" }
 
-    private var hcGranted = false
-
     override fun onResume() {
         super.onResume()
-        refreshHealthButton()
         refreshLast()
         main.post(ticker)
     }
@@ -276,6 +236,7 @@ class MainActivity : AppCompatActivity(), Walk.Listener {
         statusDot.backgroundTintList = ColorStateList.valueOf(color(c))
         showTarget()
         refreshButtons()
+        showLastCard()
         val p = Walk.lastPacket
         if (tracker.running && p != null) showRunning(p) else showIdle()
     }
@@ -316,9 +277,18 @@ class MainActivity : AppCompatActivity(), Walk.Listener {
         if (!tracker.waitingForStop) animateSpeed(0.0)
     }
 
+    private var hasLast = false
+
+    /** Hidden during a walk: the screen must fit without scrolling. */
+    private fun showLastCard() {
+        lastCard.visibility = if (hasLast && !tracker.running) View.VISIBLE else View.GONE
+    }
+
     private fun refreshLast() {
         val st = Walk.store.all().firstOrNull()
-        if (st == null) { lastCard.visibility = View.GONE; return }
+        hasLast = st != null
+        showLastCard()
+        if (st == null) return
         val s = st.session
         val hc = when (st.hc) {
             HcStatus.Sent -> getString(R.string.hc_sent_short)
@@ -327,7 +297,6 @@ class MainActivity : AppCompatActivity(), Walk.Listener {
         }
         last.text = "${Fmt.shortDay(s.startMs)} · ${Fmt.duration(s.durationS)} · ${Fmt.km(s.distanceM)} km\n" +
             getString(R.string.steps_count, Fmt.int(s.steps)) + " · $hc"
-        lastCard.visibility = View.VISIBLE
         lastCard.onTap { startActivity(ReportActivity.intent(this, st.id)) }
     }
 
@@ -353,83 +322,6 @@ class MainActivity : AppCompatActivity(), Walk.Listener {
             btnConnect.text = Walk.deviceName?.let { getString(R.string.btn_connect_to, it) } ?: getString(R.string.btn_connect)
             btnConnect.backgroundTintList = ColorStateList.valueOf(color(R.color.accent))
             btnConnect.setTextColor(color(R.color.on_accent))
-        }
-    }
-
-    private fun refreshHealthButton() {
-        val item = nav.menu.findItem(R.id.navHealth)
-        if (!HealthWriter.available(this)) { item.setTitle(R.string.hc_unavailable); return }
-        lifecycleScope.launch {
-            val ok = runCatching { health.hasPermissions() }.getOrDefault(false)
-            hcGranted = ok
-            item.setTitle(if (ok) R.string.btn_hc_open else R.string.btn_hc_permissions)
-        }
-    }
-
-    private fun askProfile() {
-        fun field(hint: String, value: Int) = com.google.android.material.textfield.TextInputLayout(this).apply {
-            this.hint = hint
-            addView(com.google.android.material.textfield.TextInputEditText(context).apply {
-                inputType = InputType.TYPE_CLASS_NUMBER
-                setText(value.toString())
-            })
-        }
-        val h = field(getString(R.string.profile_height), Walk.heightCm)
-        val w = field(getString(R.string.profile_weight), Walk.weightKg)
-        val stepsBox = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
-            setText(R.string.profile_send_steps)
-            isChecked = Walk.sendSteps(context)
-        }
-        val box = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            val pad = (24 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad / 2, pad, 0)
-            addView(h); addView(w); addView(stepsBox)
-        }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.profile_title)
-            .setMessage(R.string.profile_message)
-            .setView(box)
-            .setPositiveButton(R.string.save) { _, _ ->
-                h.editText?.text.toString().toIntOrNull()?.takeIf { it in 100..230 }?.let { Walk.heightCm = it }
-                w.editText?.text.toString().toIntOrNull()?.takeIf { it in 30..200 }?.let { Walk.weightKg = it }
-                Walk.setSendSteps(stepsBox.isChecked)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    // --- scanner: nearby treadmills ----------------------------------------------------
-
-    @android.annotation.SuppressLint("MissingPermission") // requested by scanPerms
-    private fun showScanner() {
-        // a connected treadmill stops advertising: disconnect so it shows up in the list
-        if (Walk.ble.active) Walk.disconnect()
-        val found = linkedMapOf<String, android.bluetooth.le.ScanResult>()
-        val adapter = android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1)
-        fun label(r: android.bluetooth.le.ScanResult): String {
-            val name = r.scanRecord?.deviceName ?: r.device.name ?: getString(R.string.scan_unnamed)
-            val saved = if (r.device.address == Walk.deviceAddress) getString(R.string.scan_saved) else ""
-            return "$name$saved\n" + getString(R.string.scan_signal, r.device.address, r.rssi)
-        }
-        val dlg = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.scan_searching)
-            .setAdapter(adapter) { _, which ->
-                val r = found.values.elementAt(which)
-                Walk.saveDevice(r.device.address, r.scanRecord?.deviceName ?: r.device.name)
-                blePerms.launch(connectPerms)
-            }
-            .setNeutralButton(R.string.scan_any) { _, _ ->
-                Walk.saveDevice(null, null)
-                refreshButtons()
-            }
-            .setNegativeButton(R.string.close, null)
-            .setOnDismissListener { Walk.ble.stopDiscover() }
-            .show()
-        Walk.ble.discover { r ->
-            found[r.device.address] = r
-            adapter.clear(); adapter.addAll(found.values.map(::label))
-            dlg.setTitle(getString(R.string.scan_found, found.size))
         }
     }
 
