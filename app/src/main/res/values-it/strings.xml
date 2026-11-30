@@ -147,4 +147,10 @@
     <string name="settings_device_any">Qualsiasi PitPat nelle vicinanze</string>
     <string name="settings_hc_ok">Permessi concessi · tocca per aprire</string>
     <string name="settings_hc_missing">Tocca per concedere i permessi</string>
+    <string name="settings_notif_section">Notifiche</string>
+    <string name="settings_notif">Notifica di stato</string>
+    <string name="notif_mode_connected">Quando è connesso al tapis roulant</string>
+    <string name="notif_mode_walking">Solo durante una camminata</string>
+    <string name="notif_mode_never">Mai (a schermo spento la connessione può cadere)</string>
+    <string name="notif_system">Impostazioni di sistema</string>
 </resources>

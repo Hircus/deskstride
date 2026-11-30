@@ -50,11 +50,32 @@ class SettingsActivity : AppCompatActivity() {
                 else -> hcPerms.launch(HealthWriter.PERMISSIONS)
             }
         }
+        notif = row(R.id.rowNotif, R.drawable.ic_notifications, R.string.settings_notif) { askNotif() }
+    }
+
+    private lateinit var notif: View
+    private val notifModes = intArrayOf(R.string.notif_mode_connected, R.string.notif_mode_walking, R.string.notif_mode_never)
+    private fun refreshNotif() = notif.sub(getString(notifModes[Walk.notifMode]))
+
+    private fun askNotif() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_notif)
+            .setSingleChoiceItems(notifModes.map(::getString).toTypedArray(), Walk.notifMode) { d, which ->
+                Walk.notifMode = which
+                refreshNotif()
+                d.dismiss()
+            }
+            .setNeutralButton(R.string.notif_system) { _, _ ->
+                startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName))
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     override fun onResume() {
         super.onResume()
-        refreshProfile(); refreshDevice(); refreshHealth()
+        refreshProfile(); refreshDevice(); refreshHealth(); refreshNotif()
     }
 
     private fun row(id: Int, @DrawableRes icon: Int, title: Int, action: () -> Unit): View =

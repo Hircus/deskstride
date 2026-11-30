@@ -23,6 +23,8 @@ class WalkService : Service() {
         return START_NOT_STICKY // if the system kills it the connection is gone anyway: no restart
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) { Walk.onAppClosed() }
+
     override fun onDestroy() { running = false; super.onDestroy() }
 
     companion object {

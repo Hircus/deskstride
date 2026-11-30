@@ -13,6 +13,9 @@ treadmill, phone and watch. Tick `[x]` when a check passes; if it fails, note wh
 - [ ] App swiped from recents mid-walk: the notification and the watch keep updating
 - [ ] Tapping the notification reopens the app with the chart and data of the current session
 - [ ] "Disconnect" removes the notification
+- [ ] App swiped from recents with no walk in progress: it disconnects and the notification disappears
+- [ ] Treadmill switched off with the app in the background: no "Reconnecting" notification, the app disconnects
+- [ ] Settings > Notifications: "Only during a walk" shows the notification only while walking, "Never" never shows it
 
 ## Session recovery
 - [ ] Walk for over a minute, then Settings > Apps > DeskStride > Force stop
